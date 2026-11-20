@@ -138,6 +138,8 @@ Start `sgl-omni serve` from this shell so its workers inherit `PYTHONPATH`. When
 
 Configure the codec snapshot with `--audio_vocoder.factory.codec_path`. Supply `ref_audio` in each `/v1/audio/speech` request to choose that request's voice; no reference WAV is needed at server startup. Reference audio accepts a data URI, a URL or a server-visible file path permitted by the server's media policy. The codec converts it to 24 kHz mono and accepts up to 30 seconds.
 
+For incremental audio, send `"stream": true` and `"response_format": "pcm"` to `/v1/audio/speech`. For text or audio input through `/v1/chat/completions`, send `"stream": true`, `"modalities": ["audio"]`, and `"audio": {"format": "pcm", "ref_audio": "..."}`. Chat returns base64 PCM in SSE audio deltas. The codec snapshot must include `flow/flow-chunk-25.pt`, which is loaded on the first streamed audio request. Short replies may fit in a single final audio chunk.
+
 Autoregressive decoding uses BF16, FlashInfer attention and CUDA Graph by default. Set `--ar_engine.engine.disable_cuda_graph true` for eager execution. Prefill and codec decoding remain eager.
 
 ## Next steps

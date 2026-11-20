@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Factories for text preprocessing, native AR generation and offline audio."""
+"""Factories for preprocessing, native AR generation and audio decoding."""
 
 from collections.abc import Mapping
 from functools import partial
+from pathlib import Path
 
 from transformers import AutoTokenizer
 
@@ -15,6 +16,7 @@ from sglang_omni.models.moss_speech.request_builders import (
     MossSpeechSGLangRequestData,
     preprocess_request,
 )
+from sglang_omni.models.moss_speech.streaming import MossSpeechStreamingVocoder
 from sglang_omni.proto.request import StagePayload
 from sglang_omni.scheduling.omni_scheduler import OmniScheduler
 from sglang_omni.scheduling.simple_scheduler import SimpleScheduler
@@ -72,13 +74,11 @@ def create_audio_vocoder_executor(
     codec_path: str | None,
     device: str | None = None,
     gpu_id: int | None = None,
-) -> SimpleScheduler[StagePayload, StagePayload]:
+) -> MossSpeechStreamingVocoder:
     if codec_path is None:
         raise ValueError("Set audio_vocoder.factory.codec_path")
     else:
         pass
     codec = MossSpeechCodec(codec_path, resolve_concrete_device(device, gpu_id))
     tokenizer = AutoTokenizer.from_pretrained(model_path, trust_remote_code=False)
-    return SimpleScheduler(
-        partial(codec.decode, tokenizer=tokenizer), shutdown_callback=codec.close
-    )
+    return MossSpeechStreamingVocoder(codec, Path(codec_path), tokenizer)

@@ -83,9 +83,16 @@ class MelExtractor(Protocol):
     def __call__(self, waveform: torch.Tensor) -> torch.Tensor: ...
 
 
+class HiFT(Protocol):
+    def inference(
+        self, *, speech_feat: torch.Tensor, cache_source: torch.Tensor
+    ) -> tuple[torch.Tensor, torch.Tensor]: ...
+
+
 class AudioDecoder(Protocol):
     feat_extractor: MelExtractor
     campplus_session: onnxruntime.InferenceSession
+    hift: HiFT
 
     def token2wav(
         self,
@@ -294,11 +301,6 @@ class MossSpeechCodec:
         self, payload: StagePayload, *, tokenizer: PreTrainedTokenizerBase | None = None
     ) -> StagePayload:
         state = MossSpeechState.from_dict(payload.data)
-        usage = {
-            "prompt_tokens": state.prompt_token_count,
-            "completion_tokens": state.completion_token_count,
-            "total_tokens": state.prompt_token_count + state.completion_token_count,
-        }
         if state.output_modality == "text":
             assert tokenizer is not None
             return StagePayload(
@@ -311,7 +313,7 @@ class MossSpeechCodec:
                     .replace("<|empty|>", ".")
                     .replace("<|end_empty|>", ":"),
                     "finish_reason": state.finish_reason,
-                    "usage": usage,
+                    "usage": state.usage(),
                 },
             )
         elif not state.audio_codes:
@@ -349,7 +351,7 @@ class MossSpeechCodec:
                 "audio_data": waveform.tolist(),
                 "sample_rate": SAMPLE_RATE_HZ,
                 "finish_reason": state.finish_reason,
-                "usage": usage,
+                "usage": state.usage(),
             },
         )
 

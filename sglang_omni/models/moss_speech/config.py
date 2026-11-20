@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Three-stage, non-streaming MOSS-Speech configuration."""
+"""Three-stage MOSS-Speech configuration."""
 
 from typing import ClassVar
 
@@ -60,6 +60,8 @@ class MossSpeechPipelineConfig(PipelineConfig):
             gpu=0,
             gpu_memory_fraction=0.72,
             next="audio_vocoder",
+            stream_to=["audio_vocoder"],
+            stream_done_to_fn=f"{PACKAGE}.streaming.audio_stream_targets",
         ),
         MossSpeechVocoderStage(
             name="audio_vocoder",
@@ -68,6 +70,7 @@ class MossSpeechPipelineConfig(PipelineConfig):
             gpu=0,
             gpu_memory_fraction=0.20,
             terminal=True,
+            can_accept_stream_before_payload=True,
         ),
     ]
 
